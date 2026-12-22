@@ -1,33 +1,41 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
     <title>Early Math Games</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b2350' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23ffc83d' stroke='none'/%3E%3Cpath d='M8.6 9.6v.6M15.4 9.6v.6' stroke-width='2.8'/%3E%3Cpath d='M7.6 14.2c1.1 1.9 2.6 2.8 4.4 2.8s3.3-.9 4.4-2.8'/%3E%3C/svg%3E">
+    <link rel="preload" href="fonts/grandstander.woff2" as="font" type="font/woff2" crossorigin>
     <style>
+        @font-face {
+            font-family: 'Grandstander';
+            src: url('fonts/grandstander.woff2') format('woff2');
+            font-weight: 100 900;
+            font-display: swap;
+        }
+
         :root {
-            --bg-1: #4f46e5;
-            --bg-2: #7c3aed;
-            --surface: #ffffff;
-            --ink: #1e293b;
-            --muted: #64748b;
-            --line: #e2e8f0;
-            --line-2: #eef2ff;
-            --accent: #6366f1;
-            --accent-soft: #eef2ff;
-            --violet: #8b5cf6;
-            --violet-soft: #f3e8ff;
+            /* Ten frame colours: the rest of the palette is built around these */
             --blue: #2563eb;
             --red: #dc2626;
-            --amber: #f59e0b;
-            --correct: #22c55e;
-            --correct-soft: #dcfce7;
-            --wrong: #ef4444;
-            --wrong-soft: #fee2e2;
+            --accent: #6366f1;
             --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
-            --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
-            --shadow-lg: 0 18px 50px rgba(15, 23, 42, 0.22);
+
+            --surface: #ffffff;
+            --ink: #1b2350;
+            --sun: #ffc83d;
+            --add: #ffc83d;
+            --add-edge: #d99a06;
+            --sub: #8fd0ff;
+            --sub-edge: #4a9bd6;
+            --correct: #15803d;
+            --correct-edge: #0b5227;
+            --wrong: #dc2626;
+            --wrong-soft: #ffe1e1;
+
+            --gutter: clamp(16px, 3.2vw, 44px);
         }
 
         * {
@@ -37,306 +45,353 @@
         }
 
         html {
-            min-height: 100%;
-            background: radial-gradient(120% 120% at 0% 0%, var(--bg-2) 0%, var(--bg-1) 55%, #4338ca 100%) fixed;
+            background: var(--surface);
             overscroll-behavior: none;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
         }
 
         body {
-            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
-                'Helvetica Neue', sans-serif;
+            font-family: 'Grandstander', ui-rounded, 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
-            background: transparent;
             min-height: 100vh;
+            min-height: 100svh;
             display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: clamp(12px, 3vw, 28px);
+            flex-direction: column;
             color: var(--ink);
             user-select: none;
             -webkit-user-select: none;
             -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
         }
 
-        svg {
-            display: block;
+        /* Each operation owns a ground colour, on the menu and in the game */
+        .op-add { --ground: var(--add); --edge: var(--add-edge); }
+        .op-sub { --ground: var(--sub); --edge: var(--sub-edge); }
+
+        svg { display: block; }
+
+        button {
+            font: inherit;
+            color: inherit;
+            border: 0;
+            background: none;
+            cursor: pointer;
+        }
+
+        :focus-visible {
+            outline: 4px solid var(--ink);
+            outline-offset: 3px;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        /* Raised = can be pressed. Everything else stays flat. */
+        .tile {
+            --depth: 6px;
+            background: var(--surface);
+            border-radius: 20px;
+            box-shadow: 0 var(--depth) 0 var(--edge);
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+
+        @media (hover: hover) {
+            .tile:hover:not(:disabled) {
+                transform: translateY(-2px);
+                box-shadow: 0 calc(var(--depth) + 2px) 0 var(--edge);
+            }
+        }
+
+        .tile:active:not(:disabled) {
+            transform: translateY(var(--depth));
+            box-shadow: 0 0 0 var(--edge);
         }
 
         /* ---------------- MENU ---------------- */
-        .container {
-            width: 100%;
-            max-width: 1120px;
+        .menu {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
         }
 
         .header {
-            text-align: center;
-            margin-bottom: clamp(28px, 5vh, 48px);
-        }
-
-        .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 14px;
-            margin-bottom: 10px;
-        }
-
-        .brand-mark {
-            width: clamp(46px, 9vw, 60px);
-            height: clamp(46px, 9vw, 60px);
-            border-radius: 18px;
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.28);
             display: flex;
             align-items: center;
-            justify-content: center;
-            color: #fff;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            gap: clamp(14px, 2.4vw, 30px);
+            padding: calc(clamp(14px, 2.4vh, 24px) + env(safe-area-inset-top)) var(--gutter) clamp(14px, 2.4vh, 24px);
         }
 
-        .brand-mark svg {
-            width: 62%;
-            height: 62%;
+        .logo {
+            --cell: clamp(34px, 5vw, 58px);
+            display: grid;
+            grid-template-columns: repeat(5, var(--cell));
+            grid-auto-rows: var(--cell);
+            flex: none;
+            border: clamp(3px, 0.4vw, 4px) solid var(--ink);
+            border-radius: 14px;
+            overflow: hidden;
         }
 
-        .header h1 {
+        .logo span {
+            display: grid;
+            place-items: center;
+            border: 1px solid #dbe2ea;
+        }
+
+        .logo i {
+            width: 82%;
+            height: 82%;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--blue);
             color: #fff;
-            font-size: clamp(1.9rem, 5.5vw, 3.4rem);
+            font-style: normal;
             font-weight: 800;
+            font-size: calc(var(--cell) * 0.52);
+            line-height: 1;
+            padding-top: 0.12em;
+        }
+
+        .logo span:nth-child(n + 6) i:not(.face) { background: var(--red); }
+
+        .logo .face {
+            background: var(--sun);
+            color: var(--ink);
+            padding: 0;
+            animation: dropIn 0.6s 0.25s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+        }
+
+        .logo .face svg { width: 100%; height: 100%; }
+
+        @keyframes dropIn {
+            from { transform: translateY(-260%); }
+        }
+
+        .header-text b {
+            display: block;
+            font-size: clamp(1.9rem, 6vw, 4rem);
+            font-weight: 800;
+            line-height: 0.95;
             letter-spacing: -0.02em;
         }
 
-        .header p {
-            color: rgba(255, 255, 255, 0.82);
-            font-size: clamp(0.95rem, 2.2vw, 1.25rem);
-            font-weight: 600;
+        .header-text p {
+            margin-top: 0.3em;
+            font-size: clamp(0.95rem, 1.9vw, 1.3rem);
+            font-weight: 500;
+            line-height: 1.25;
+            text-wrap: balance;
         }
+
+        .mats {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mat {
+            background: var(--ground);
+            padding: clamp(16px, 2.6vh, 28px) var(--gutter) clamp(24px, 4vh, 40px);
+            display: flex;
+            flex-direction: column;
+            gap: clamp(12px, 2vh, 20px);
+        }
+
+        .mat:last-child {
+            flex: 1;
+            padding-bottom: calc(clamp(24px, 4vh, 40px) + env(safe-area-inset-bottom));
+        }
+
+        .mat h2 {
+            display: flex;
+            align-items: center;
+            gap: 0.35em;
+            font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .mat h2 svg {
+            width: 1em;
+            height: 1em;
+            margin-top: -0.14em;
+        }
+
+        .mat h2 svg path, .op path { stroke-width: 4.5; }
 
         .games-grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: clamp(14px, 2.4vw, 22px);
+            grid-template-columns: repeat(2, 1fr);
+            gap: clamp(14px, 2vw, 22px);
         }
 
+        /* A game card is a small copy of the problem it opens */
         .game-card {
-            background: var(--surface);
-            border: 1px solid rgba(255, 255, 255, 0.6);
-            border-radius: 24px;
-            padding: clamp(18px, 3.4vw, 30px) clamp(12px, 2.5vw, 22px);
-            box-shadow: var(--shadow-md);
-            cursor: pointer;
-            transition: transform 0.22s ease, box-shadow 0.22s ease;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: clamp(10px, 1.6vw, 14px);
-            aspect-ratio: 1;
-            text-align: center;
-        }
-
-        .game-card:hover {
-            transform: translateY(-6px);
-            box-shadow: var(--shadow-lg);
-        }
-
-        .game-card:active {
-            transform: translateY(-2px);
-        }
-
-        .card-badge {
-            width: clamp(52px, 11vw, 66px);
-            height: clamp(52px, 11vw, 66px);
-            border-radius: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .card-badge svg {
-            width: 56%;
-            height: 56%;
-        }
-
-        .badge-add {
-            background: var(--accent-soft);
-            color: var(--accent);
-        }
-
-        .badge-sub {
-            background: var(--violet-soft);
-            color: var(--violet);
-        }
-
-        .card-title {
-            font-size: clamp(1.05rem, 2.4vw, 1.4rem);
+            --frame: clamp(44px, 14.5vw, 76px);
+            min-height: clamp(96px, 15vh, 170px);
+            padding: 12px 6px;
+            display: grid;
+            grid-template-columns: auto auto auto;
+            place-content: center;
+            place-items: center;
+            column-gap: calc(var(--frame) * 0.12);
+            row-gap: clamp(8px, 1.2vh, 12px);
+            font-size: calc(var(--frame) * 0.6);
             font-weight: 800;
-            color: var(--ink);
-            letter-spacing: -0.01em;
+            line-height: 0.9;
         }
 
-        .card-sub {
-            font-size: clamp(0.85rem, 1.9vw, 1.05rem);
-            font-weight: 700;
-            color: var(--muted);
-            font-variant-numeric: tabular-nums;
+        .game-card .ten-frame-container {
+            flex-direction: column;
+            flex-wrap: nowrap;
+            align-self: end;
+            gap: 3px;
         }
 
-        @media (max-width: 780px) {
-            .games-grid {
-                grid-template-columns: repeat(3, 1fr);
+        .game-card .ten-frame-container:first-child { grid-column: 1; }
+        .game-card .ten-frame-container:nth-child(2) { grid-column: 3; }
+
+        .game-card .ten-frame-grid {
+            width: var(--frame);
+            border-width: 1.5px;
+            border-radius: 4px;
+        }
+
+        .game-card .tf-cell { border-width: 0.5px; }
+
+        .game-card .op svg { width: 0.62em; height: 0.62em; }
+        .game-card > span:not(.op) { padding-top: 0.14em; }
+
+        .num-a { color: var(--blue); }
+        .num-b { color: var(--red); }
+
+        @media (min-width: 560px) {
+            .games-grid { grid-template-columns: repeat(3, 1fr); }
+            .game-card { --frame: clamp(52px, 9.5vw, 80px); }
+        }
+
+        /* Side by side: 3 + 2 columns, so every row lines up across both mats */
+        @media (min-width: 800px) {
+            .mats { flex-direction: row; }
+            .mat { flex: 3 1 0; padding-right: calc(var(--gutter) * 0.75); }
+            .mat:last-child {
+                flex: 2 1 0;
+                padding-left: calc(var(--gutter) * 0.75);
+                padding-right: var(--gutter);
             }
-        }
-
-        @media (max-width: 520px) {
-            .games-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
+            .mat .games-grid { flex: 1; grid-template-rows: repeat(3, 1fr); max-height: 760px; }
+            .game-card { --frame: clamp(42px, 5.4vw, 100px); }
+            .mat:last-child .games-grid { grid-template-columns: repeat(2, 1fr); }
         }
 
         /* ---------------- GAME ---------------- */
         #root {
-            width: 100%;
+            flex: 1;
+            display: flex;
+            background: var(--ground);
         }
 
         .app {
-            width: 100%;
-            max-width: 1400px;
-            margin: 0 auto;
+            flex: 1;
+            min-width: 0;
             display: flex;
             flex-direction: column;
-            gap: clamp(14px, 2.4vh, 22px);
+            gap: clamp(14px, 2.4vh, 24px);
+            padding: calc(clamp(12px, 2vh, 22px) + env(safe-area-inset-top))
+                calc(clamp(12px, 3vw, 32px) + env(safe-area-inset-right))
+                calc(clamp(20px, 3vh, 32px) + env(safe-area-inset-bottom))
+                calc(clamp(12px, 3vw, 32px) + env(safe-area-inset-left));
         }
 
-        .score-board {
-            background: var(--surface);
-            border-radius: 22px;
-            padding: clamp(10px, 1.6vh, 14px) clamp(12px, 2.2vw, 18px);
-            box-shadow: var(--shadow-md);
+        .top-bar {
             display: grid;
             grid-template-columns: 1fr auto 1fr;
             align-items: center;
             gap: 10px;
         }
 
-        .board-left {
-            justify-self: start;
-        }
-
         .board-right {
             justify-self: end;
             display: flex;
             align-items: center;
-            gap: clamp(8px, 1.4vw, 12px);
+            gap: clamp(12px, 2vw, 22px);
         }
 
         .board-title {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            font-size: clamp(1rem, 2.6vw, 1.35rem);
+            font-size: clamp(1.4rem, 3vw, 2rem);
             font-weight: 800;
-            color: var(--ink);
-            white-space: nowrap;
-            letter-spacing: -0.01em;
-        }
-
-        .board-title .title-mark {
-            width: clamp(24px, 4.5vw, 30px);
-            height: clamp(24px, 4.5vw, 30px);
-            border-radius: 9px;
-            background: var(--accent-soft);
-            color: var(--accent);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex: 0 0 auto;
-        }
-
-        .board-title .title-mark svg {
-            width: 62%;
-            height: 62%;
-        }
-
-        /* Monochrome, unified top buttons */
-        .icon-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            height: clamp(40px, 8vw, 46px);
-            padding: 0 clamp(11px, 2vw, 16px);
-            border: 1px solid var(--line);
-            border-radius: 13px;
-            background: #f8fafc;
-            color: var(--muted);
-            font-family: inherit;
-            font-size: clamp(0.85rem, 1.8vw, 1rem);
-            font-weight: 800;
-            cursor: pointer;
-            transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .icon-btn.square {
-            width: clamp(40px, 8vw, 46px);
-            padding: 0;
-        }
-
-        .icon-btn svg {
-            width: clamp(18px, 3.6vw, 21px);
-            height: clamp(18px, 3.6vw, 21px);
-        }
-
-        .icon-btn:hover {
-            background: var(--accent-soft);
-            color: var(--accent);
-            border-color: #c7d2fe;
-        }
-
-        .icon-btn:active {
-            transform: scale(0.94);
-        }
-
-        .score-pill {
-            display: inline-flex;
-            flex-direction: column;
-            align-items: flex-end;
             line-height: 1;
-            padding: 0 4px;
+            padding-top: 0.2em;
+            white-space: nowrap;
         }
 
-        .score-label {
-            font-size: clamp(0.55rem, 1.3vw, 0.68rem);
-            font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--muted);
+        .icon-btn {
+            --depth: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 48px;
+            height: 48px;
+            padding: 0 12px;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: 700;
         }
+
+        .icon-btn svg { width: 24px; height: 24px; }
+        .icon-btn span { padding-top: 0.15em; }
+
+        .score {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .score svg { width: clamp(26px, 3.6vw, 34px); height: clamp(26px, 3.6vw, 34px); }
 
         .score-value {
-            font-size: clamp(1.4rem, 3.4vw, 2rem);
-            font-weight: 900;
-            color: var(--accent);
-            font-variant-numeric: tabular-nums;
-            margin-top: 2px;
+            min-width: 1ch;
+            padding-top: 0.12em;
+            font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+            font-weight: 800;
+            line-height: 1;
         }
 
-        .game-container {
+        .play {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(20px, 4vh, 44px);
+        }
+
+        .board {
+            width: 100%;
+            max-width: 1000px;
             background: var(--surface);
-            border-radius: 28px;
-            padding: clamp(20px, 4vw, 40px);
-            box-shadow: var(--shadow-md);
+            border-radius: 32px;
+            padding: clamp(22px, 5vh, 56px) clamp(8px, 3vw, 40px);
         }
 
-        /* Equation grid: operands (2 rows) + equals + question spanning both rows */
+        /* Equation grid: operands (2 rows) + equals + answer slot spanning both rows */
         .equation {
             display: grid;
-            grid-template-columns: auto auto auto auto auto;
+            grid-template-columns: repeat(5, auto);
             align-items: center;
             justify-items: center;
-            column-gap: clamp(8px, 2.6vw, 26px);
-            row-gap: clamp(6px, 1.6vh, 14px);
+            column-gap: clamp(7px, 2.6vw, 28px);
+            row-gap: clamp(8px, 2vh, 18px);
             width: fit-content;
             margin: 0 auto;
         }
@@ -351,140 +406,98 @@
         .eq-q { grid-column: 5; grid-row: 1 / 3; }
 
         .eq-num {
-            font-size: clamp(2.2rem, 7vw, 3.6rem);
-            font-weight: 900;
-            font-variant-numeric: tabular-nums;
-            line-height: 1;
+            font-size: clamp(2.8rem, 8vw, 4.6rem);
+            font-weight: 800;
+            line-height: 0.9;
+            padding-top: 0.12em;
         }
 
         .eq-n1 { color: var(--blue); }
         .eq-n2 { color: var(--red); }
 
-        .op-glyph {
-            font-size: clamp(1.8rem, 5.5vw, 3rem);
+        .equation .op svg {
+            width: clamp(20px, 4vw, 40px);
+            height: clamp(20px, 4vw, 40px);
+        }
+
+        /* The slot waits for the missing number, then shows it */
+        .eq-q {
+            width: clamp(56px, 12vw, 128px);
+            aspect-ratio: 0.92;
+            display: grid;
+            place-items: center;
+            border: clamp(3px, 0.5vw, 5px) dashed var(--accent);
+            border-radius: clamp(14px, 2vw, 22px);
+            color: var(--accent);
+            font-size: clamp(2.2rem, 7.5vw, 4.6rem);
             font-weight: 800;
-            color: #cbd5e1;
             line-height: 1;
         }
 
-        .eq-equals .op-glyph {
-            font-size: clamp(2rem, 6vw, 3.2rem);
-        }
+        .eq-q span { padding-top: 0.14em; }
 
-        .q-glyph {
-            font-size: clamp(2.4rem, 7.5vw, 4rem);
-            font-weight: 900;
-            color: var(--amber);
-            line-height: 1;
-            animation: pulse 1.6s ease-in-out infinite;
-        }
+        .eq-q.filled { border-style: solid; }
 
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.12); }
-        }
-
-        .separator-line {
-            height: 2px;
-            background: var(--line);
-            border-radius: 2px;
-            margin: clamp(16px, 3vh, 26px) 0 clamp(16px, 3vh, 24px);
+        .eq-q.filled.right {
+            background: var(--accent);
+            color: #fff;
+            animation: pop 0.45s ease;
         }
 
         .answers-container {
             display: flex;
             flex-direction: column;
-            gap: clamp(8px, 1.6vw, 12px);
+            gap: clamp(14px, 2.2vh, 20px);
         }
 
         .answers-row {
             display: flex;
             justify-content: center;
-            gap: clamp(10px, 2vw, 18px);
+            gap: clamp(10px, 1.6vw, 18px);
             flex-wrap: wrap;
         }
 
         .answer-button {
-            min-width: clamp(64px, 8vw, 92px);
-            border: 2px solid var(--line);
-            border-radius: 18px;
-            background: var(--surface);
-            cursor: pointer;
-            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+            min-width: clamp(72px, 9vw, 108px);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             gap: clamp(6px, 1vw, 10px);
-            padding: clamp(10px, 1.4vw, 16px) clamp(12px, 1.6vw, 18px);
-            box-shadow: var(--shadow-sm);
-            -webkit-tap-highlight-color: transparent;
+            padding: clamp(12px, 1.6vw, 18px) clamp(10px, 1.4vw, 18px);
         }
 
         .answer-value {
-            font-size: clamp(1.3rem, 3vw, 2rem);
-            font-weight: 900;
-            color: var(--ink);
-            line-height: 1;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .answer-button:focus { outline: none; }
-
-        .answer-button:focus-visible {
-            outline: 3px solid var(--accent);
-            outline-offset: 2px;
-        }
-
-        .answer-button:hover:not(:disabled) {
-            transform: translateY(-4px);
-            border-color: var(--accent);
-            box-shadow: 0 10px 24px rgba(99, 102, 241, 0.25);
-        }
-
-        .answer-button:active:not(:disabled) {
-            transform: scale(0.95);
-        }
-
-        .answer-button.correct {
-            border-color: var(--correct);
-            background: var(--correct-soft);
-            animation: correctPulse 0.5s ease;
-        }
-
-        .answer-button.correct .answer-value { color: #15803d; }
-
-        .answer-button.wrong {
-            border-color: var(--wrong);
-            background: var(--wrong-soft);
-            animation: shake 0.5s ease;
-        }
-
-        .answer-button.wrong .answer-value { color: #b91c1c; }
-
-        .answer-button.show-correct {
-            border-color: var(--correct);
-            border-width: 3px;
-            box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.18);
-            animation: showCorrect 0.8s ease;
+            font-size: clamp(1.8rem, 3.6vw, 2.8rem);
+            font-weight: 800;
+            line-height: 0.9;
+            padding-top: 0.1em;
         }
 
         .answer-button:disabled { cursor: default; }
+        .answer-button:disabled:not(.show-correct):not(.wrong) { opacity: 0.45; }
 
-        @keyframes correctPulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.1); }
+        .answer-button.show-correct {
+            background: var(--correct);
+            color: #fff;
+            box-shadow: 0 var(--depth) 0 var(--correct-edge);
+            animation: pop 0.45s ease;
+        }
+
+        .answer-button.wrong {
+            background: var(--wrong-soft);
+            color: var(--wrong);
+            box-shadow: 0 var(--depth) 0 var(--wrong);
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes pop {
+            50% { transform: scale(1.12); }
         }
 
         @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-9px); }
-            75% { transform: translateX(9px); }
-        }
-
-        @keyframes showCorrect {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.12); }
+            25%, 75% { transform: translateX(-7px); }
+            50% { transform: translateX(7px); }
         }
 
         /* ---------------- TEN FRAME ---------------- */
@@ -532,88 +545,129 @@
             border-width: 0.5px;
         }
 
-        /* ---------------- OVERLAYS ---------------- */
-        .correct-overlay,
-        .wrong-overlay {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 999;
-        }
-
-        .correct-overlay {
-            background: rgba(34, 197, 94, 0.16);
-            animation: fadeInOut 1.6s ease;
-        }
-
-        .wrong-overlay {
-            background: rgba(239, 68, 68, 0.22);
-            animation: fadeInOut 0.9s ease;
-        }
-
-        @keyframes fadeInOut {
-            0%, 100% { opacity: 0; }
-            50% { opacity: 1; }
-        }
-
+        /* ---------------- EFFECTS ---------------- */
         .fireworks-overlay {
             position: fixed;
             inset: 0;
+            overflow: hidden;
             pointer-events: none;
             z-index: 1000;
         }
 
         .firework {
             position: absolute;
-            width: 9px;
-            height: 9px;
+            width: 18px;
+            height: 18px;
+            margin: -9px 0 0 -9px;
             border-radius: 50%;
-            animation: fireworkBurst 1s ease-out forwards;
+            box-shadow: inset -1px -1px 3px rgba(0, 0, 0, 0.22);
+            animation: fireworkBurst 1s cubic-bezier(0.15, 0.7, 0.4, 1) forwards;
         }
 
         @keyframes fireworkBurst {
-            0% { transform: translate(0, 0) scale(1); opacity: 1; }
-            100% { transform: translate(var(--tx), var(--ty)) scale(0.4); opacity: 0; }
+            70% { opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0.5); opacity: 0; }
         }
 
         .hidden { display: none !important; }
 
-        /* Landscape / short screens: keep things compact */
-        @media (orientation: landscape) and (max-height: 640px) {
-            .app { max-width: none; }
-            .game-container { padding: clamp(14px, 2.5vh, 24px); }
+        @media (max-width: 559px) {
+            .title-op, .icon-btn span { display: none; }
+        }
+
+        /* Small screens: answers flow as one group and 11+ stacks its two frames,
+           so every tile keeps the same width */
+        @media (max-width: 559px), (orientation: landscape) and (max-height: 500px) {
+            .answers-container { flex-flow: row wrap; justify-content: center; align-content: center; gap: 14px 10px; }
+            .answers-row { display: contents; }
+            .answer-button .ten-frame-container { flex-direction: column; gap: 3px; }
+        }
+
+        /* Smallest phones: tighten everything around the ten frames, not the frames */
+        @media (max-width: 374px) {
+            .app { padding-left: 8px; padding-right: 8px; }
+            .board { padding-left: 4px; padding-right: 4px; border-radius: 24px; }
+            .equation { column-gap: 5px; }
+            .equation .op svg { width: 15px; height: 15px; }
+            .eq-q { width: 46px; font-size: 1.9rem; }
+        }
+
+        /* Landscape phones: problem on the left, answers on the right */
+        @media (orientation: landscape) and (max-height: 500px) {
+            .header { padding-top: 10px; padding-bottom: 10px; }
+            .logo { --cell: 30px; }
+            .header-text b { font-size: 1.8rem; }
+            .header-text p { margin-top: 0; }
+            .game-card { min-height: 84px; }
+            .app { gap: 10px; padding-top: 10px; padding-bottom: 14px; }
+            .play { flex-direction: row; gap: 16px; }
+            .board { flex: 0 0 auto; width: auto; padding: 24px 14px; border-radius: 24px; }
+            .equation { column-gap: 8px; }
+            .board .ten-frame-container { flex-direction: column; }
             .ten-frame-grid { width: clamp(70px, 16vh, 130px); }
-            .eq-num { font-size: clamp(1.8rem, 8vh, 3rem); }
-            .separator-line { margin: clamp(10px, 2vh, 16px) 0; }
+            .eq-num { font-size: 2.6rem; }
+            .equation .op svg { width: 20px; height: 20px; }
+            .eq-q { width: 60px; font-size: 2.3rem; }
+            .answers-container { flex: 1; gap: 12px 9px; }
+            .answer-button { min-width: 66px; padding: 9px 8px; gap: 5px; border-radius: 16px; --depth: 5px; }
+            .answer-value { font-size: 1.6rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+            .fireworks-overlay { display: none; }
         }
     </style>
 </head>
 
 <body>
     <!-- MENU -->
-    <div id="menu" class="container">
-        <div class="header">
-            <div class="brand">
-                <span class="brand-mark" id="brandMark"></span>
-                <h1>Early Math Games</h1>
+    <div id="menu" class="menu">
+        <header class="header">
+            <h1 class="sr-only">Early Math Games</h1>
+            <!-- The name fills a ten frame: 5 + 4 letters, and one counter to make ten -->
+            <div class="logo" aria-hidden="true">
+                <span><i>E</i></span>
+                <span><i>A</i></span>
+                <span><i>R</i></span>
+                <span><i>L</i></span>
+                <span><i>Y</i></span>
+                <span><i>M</i></span>
+                <span><i>A</i></span>
+                <span><i>T</i></span>
+                <span><i>H</i></span>
+                <span><i class="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8.6 9.6v.6M15.4 9.6v.6" stroke-width="2.8"/><path d="M7.6 14.2c1.1 1.9 2.6 2.8 4.4 2.8s3.3-.9 4.4-2.8"/></svg></i></span>
             </div>
-            <p>Pick a game and practice your math skills!</p>
-        </div>
-        <div class="games-grid" id="gamesGrid"></div>
+            <div class="header-text">
+                <b aria-hidden="true">Games</b>
+                <p>Pick a game and practice your math skills!</p>
+            </div>
+        </header>
+        <main class="mats">
+            <section class="mat op-add">
+                <h2><span id="addMark"></span>Addition</h2>
+                <div class="games-grid" id="addGrid"></div>
+            </section>
+            <section class="mat op-sub">
+                <h2><span id="subMark"></span>Subtraction</h2>
+                <div class="games-grid" id="subGrid"></div>
+            </section>
+        </main>
     </div>
 
     <!-- GAME -->
     <div id="root" class="hidden"></div>
 
     <script>
-        // ---------- Monochrome SVG icons ----------
+        // ---------- SVG icons ----------
         const S = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
         const ICONS = {
             plus: `<svg viewBox="0 0 24 24" ${S}><path d="M12 5v14"/><path d="M5 12h14"/></svg>`,
             minus: `<svg viewBox="0 0 24 24" ${S}><path d="M5 12h14"/></svg>`,
+            equals: `<svg viewBox="0 0 24 24" ${S}><path d="M5 8h14"/><path d="M5 16h14"/></svg>`,
             home: `<svg viewBox="0 0 24 24" ${S}><path d="M3 10.8 12 3.5l9 7.3"/><path d="M5.2 9.4V20h13.6V9.4"/><path d="M9.6 20v-5.4h4.8V20"/></svg>`,
             refresh: `<svg viewBox="0 0 24 24" ${S}><path d="M20 11a8 8 0 1 0-.9 4.5"/><path d="M20 4v5h-5"/></svg>`,
-            logo: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="7.5" width="18" height="9" rx="1.6" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 7.5v9M13 7.5v9M17.5 7.5v9" stroke="currentColor" stroke-width="1.4" opacity="0.65"/><circle cx="5.75" cy="10.4" r="1.15" fill="currentColor"/><circle cx="10.25" cy="10.4" r="1.15" fill="currentColor"/><circle cx="10.25" cy="13.6" r="1.15" fill="currentColor"/></svg>`
+            star: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>`
         };
 
         // ---------- Sound (WebAudio, dependency-free) ----------
@@ -701,6 +755,12 @@
             return e;
         }
 
+        function opIcon(svg) {
+            const e = el('span', 'op');
+            e.innerHTML = svg;
+            return e;
+        }
+
         function prettySub(sub) {
             return sub.replace('+', ' + ').replace('-', ' − ');
         }
@@ -729,32 +789,34 @@
         // ---------- Menu ----------
         const menu = document.getElementById('menu');
         const root = document.getElementById('root');
-        const gamesGrid = document.getElementById('gamesGrid');
-        document.getElementById('brandMark').innerHTML = ICONS.logo;
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        const OPS = {
+            '+': { cls: 'op-add', icon: ICONS.plus, grid: document.getElementById('addGrid'), theme: '#ffc83d' },
+            '-': { cls: 'op-sub', icon: ICONS.minus, grid: document.getElementById('subGrid'), theme: '#8fd0ff' }
+        };
+        document.getElementById('addMark').innerHTML = ICONS.plus;
+        document.getElementById('subMark').innerHTML = ICONS.minus;
 
         GAMES.forEach((g) => {
-            const card = el('div', 'game-card');
-            card.setAttribute('role', 'button');
-            card.tabIndex = 0;
-
-            const badge = el('div', 'card-badge ' + (g.op === '+' ? 'badge-add' : 'badge-sub'));
-            badge.innerHTML = g.op === '+' ? ICONS.plus : ICONS.minus;
-            card.appendChild(badge);
-
-            card.appendChild(el('div', 'card-title', g.title));
-            card.appendChild(el('div', 'card-sub', prettySub(g.sub)));
-
-            const go = () => startGame(g);
-            card.addEventListener('click', go);
-            card.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
-            });
-            gamesGrid.appendChild(card);
+            const op = OPS[g.op];
+            const [a, b] = g.sub.split(g.op).map(Number);
+            const card = el('button', 'game-card tile');
+            card.setAttribute('aria-label', g.title + ' ' + prettySub(g.sub));
+            card.appendChild(tenFrame(a, 'var(--blue)'));
+            card.appendChild(tenFrame(b, 'var(--red)'));
+            card.appendChild(el('span', 'num-a', a));
+            card.appendChild(opIcon(op.icon));
+            card.appendChild(el('span', 'num-b', b));
+            card.addEventListener('click', () => startGame(g));
+            op.grid.appendChild(card);
         });
 
         function showMenu() {
-            root.classList.add('hidden');
+            clearTimeout(nextTimer);
+            root.className = 'hidden';
             root.innerHTML = '';
+            document.querySelectorAll('.fireworks-overlay').forEach((o) => o.remove());
+            themeColor.content = '#ffffff';
             menu.classList.remove('hidden');
             window.scrollTo(0, 0);
         }
@@ -762,11 +824,13 @@
         // ---------- Game ----------
         let state = null;
         let refs = {};
+        let nextTimer = null; // pending "next problem", cancelled when the player moves on first
 
         function startGame(game) {
             ensureAudio();
             menu.classList.add('hidden');
-            root.classList.remove('hidden');
+            root.className = OPS[game.op].cls;
+            themeColor.content = OPS[game.op].theme;
             window.scrollTo(0, 0);
             state = { game: game, a: 0, b: 0, correct: 0, score: 0, showFeedback: false };
             buildGameShell();
@@ -778,55 +842,58 @@
             refs = {};
             const app = el('div', 'app');
 
-            // --- score board ---
-            const board = el('div', 'score-board');
+            const icon = OPS[state.game.op].icon;
 
-            const left = el('div', 'board-left');
-            const home = el('button', 'icon-btn square');
+            // --- top bar ---
+            const bar = el('div', 'top-bar');
+
+            const left = el('div');
+            const home = el('button', 'icon-btn tile');
             home.setAttribute('aria-label', 'Home');
             home.innerHTML = ICONS.home;
             home.addEventListener('click', showMenu);
             left.appendChild(home);
-            board.appendChild(left);
+            bar.appendChild(left);
 
             const title = el('div', 'board-title');
-            const mark = el('span', 'title-mark');
-            mark.innerHTML = state.game.op === '+' ? ICONS.plus : ICONS.minus;
-            title.appendChild(mark);
-            title.appendChild(el('span', null, state.game.title + ' (' + state.game.sub + ')'));
-            board.appendChild(title);
+            title.appendChild(el('span', 'title-op', state.game.title + ' '));
+            title.appendChild(el('span', null, prettySub(state.game.sub)));
+            bar.appendChild(title);
 
             const right = el('div', 'board-right');
-            const pill = el('div', 'score-pill');
-            pill.appendChild(el('span', 'score-label', 'Score'));
+            const score = el('div', 'score');
+            score.innerHTML = ICONS.star;
+            score.appendChild(el('span', 'sr-only', 'Score'));
             refs.scoreEl = el('span', 'score-value', '0');
-            pill.appendChild(refs.scoreEl);
-            right.appendChild(pill);
+            score.appendChild(refs.scoreEl);
+            right.appendChild(score);
 
-            const newBtn = el('button', 'icon-btn');
+            const newBtn = el('button', 'icon-btn tile');
+            newBtn.setAttribute('aria-label', 'New');
             newBtn.innerHTML = ICONS.refresh + '<span>New</span>';
             newBtn.addEventListener('click', () => newProblem(false));
             right.appendChild(newBtn);
-            board.appendChild(right);
+            bar.appendChild(right);
 
-            app.appendChild(board);
+            app.appendChild(bar);
 
-            // --- game container ---
-            const gc = el('div', 'game-container');
+            // --- play area ---
+            const play = el('div', 'play');
+            const board = el('div', 'board');
 
             const eq = el('div', 'equation');
             refs.v1 = el('div', 'eq-v1');
             const opv = el('div', 'eq-op-v');
-            opv.appendChild(el('span', 'op-glyph', state.game.op === '+' ? '+' : '−'));
+            opv.appendChild(opIcon(icon));
             refs.v2 = el('div', 'eq-v2');
             refs.n1 = el('div', 'eq-n1 eq-num');
             const opn = el('div', 'eq-op-n');
-            opn.appendChild(el('span', 'op-glyph', state.game.op === '+' ? '+' : '−'));
+            opn.appendChild(opIcon(icon));
             refs.n2 = el('div', 'eq-n2 eq-num');
             const eqs = el('div', 'eq-equals');
-            eqs.appendChild(el('span', 'op-glyph', '='));
-            const q = el('div', 'eq-q');
-            q.appendChild(el('span', 'q-glyph', '?'));
+            eqs.appendChild(opIcon(ICONS.equals));
+            refs.slot = el('div', 'eq-q');
+            refs.slot.setAttribute('aria-live', 'polite');
 
             eq.appendChild(refs.v1);
             eq.appendChild(opv);
@@ -835,19 +902,25 @@
             eq.appendChild(opn);
             eq.appendChild(refs.n2);
             eq.appendChild(eqs);
-            eq.appendChild(q);
-            gc.appendChild(eq);
-
-            gc.appendChild(el('div', 'separator-line'));
+            eq.appendChild(refs.slot);
+            board.appendChild(eq);
+            play.appendChild(board);
 
             refs.answers = el('div', 'answers-container');
-            gc.appendChild(refs.answers);
+            play.appendChild(refs.answers);
 
-            app.appendChild(gc);
+            app.appendChild(play);
             root.appendChild(app);
         }
 
+        function fillSlot(text, cls) {
+            refs.slot.className = 'eq-q' + (cls || '');
+            refs.slot.innerHTML = '';
+            refs.slot.appendChild(el('span', null, text));
+        }
+
         function newProblem(keepScore) {
+            clearTimeout(nextTimer);
             if (keepScore !== true) {
                 state.score = 0;
                 refs.scoreEl.textContent = '0';
@@ -870,6 +943,7 @@
             refs.v2.appendChild(tenFrame(state.b, 'var(--red)'));
             refs.n1.textContent = state.a;
             refs.n2.textContent = state.b;
+            fillSlot('?');
 
             renderAnswers();
         }
@@ -880,7 +954,7 @@
             rows.forEach((row) => {
                 const rowEl = el('div', 'answers-row');
                 row.forEach((val) => {
-                    const btn = el('button', 'answer-button');
+                    const btn = el('button', 'answer-button tile');
                     btn.dataset.value = val;
                     btn.appendChild(el('span', 'answer-value', val));
                     btn.appendChild(tenFrame(val, 'var(--accent)'));
@@ -907,52 +981,42 @@
                 }
             });
 
+            fillSlot(state.correct, isCorrect ? ' filled right' : ' filled');
+
             if (isCorrect) {
-                btn.classList.add('correct');
                 state.score += 1;
                 refs.scoreEl.textContent = state.score;
                 createFireworks();
                 playCorrect();
-                setTimeout(() => newProblem(true), 2000);
+                nextTimer = setTimeout(() => newProblem(true), 2000);
             } else {
                 btn.classList.add('wrong');
                 playWrong();
-                showWrongFlash();
                 state.score = 0;
                 refs.scoreEl.textContent = '0';
-                setTimeout(() => newProblem(true), 1000);
+                nextTimer = setTimeout(() => newProblem(true), 1000);
             }
         }
 
         // ---------- Effects ----------
-        function showWrongFlash() {
-            const o = el('div', 'wrong-overlay');
-            document.body.appendChild(o);
-            setTimeout(() => o.remove(), 900);
-        }
-
         function createFireworks() {
-            const colors = ['#6366f1', '#22c55e', '#f59e0b', '#3b82f6', '#a855f7', '#ec4899'];
+            const colors = ['#2563eb', '#dc2626', '#6366f1'];
             const overlay = el('div', 'fireworks-overlay');
-            const flash = el('div', 'correct-overlay');
-            document.body.appendChild(flash);
-            document.body.appendChild(overlay);
-
-            const x = window.innerWidth / 2;
-            const y = window.innerHeight * 0.4;
-            const particles = 18;
+            const slot = refs.slot.getBoundingClientRect();
+            const particles = 20;
             for (let i = 0; i < particles; i++) {
                 const angle = (Math.PI * 2 * i) / particles;
-                const velocity = 60 + Math.random() * 90;
+                const velocity = 110 + Math.random() * 130;
                 const fw = el('div', 'firework');
-                fw.style.left = x + 'px';
-                fw.style.top = y + 'px';
-                fw.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                fw.style.left = slot.left + slot.width / 2 + 'px';
+                fw.style.top = slot.top + slot.height / 2 + 'px';
+                fw.style.backgroundColor = colors[i % colors.length];
                 fw.style.setProperty('--tx', Math.cos(angle) * velocity + 'px');
                 fw.style.setProperty('--ty', Math.sin(angle) * velocity + 'px');
                 overlay.appendChild(fw);
             }
-            setTimeout(() => { overlay.remove(); flash.remove(); }, 1000);
+            document.body.appendChild(overlay);
+            setTimeout(() => overlay.remove(), 1000);
         }
     </script>
 </body>
